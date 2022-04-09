@@ -7,11 +7,11 @@ import euphoria as eu
 
 from .botbot import BotBot
 from . import euphutils
-from . import snapshot
 
 room_name = 'testing'
 password = None
 nickname = 'BotBot'
+snapshot_dir = ''
 
 help_text = '''\
 @BotBot is a bot for Euphoria created by @myhandsaretypingwords that creates
@@ -70,7 +70,7 @@ other bots. Type "!help @BotBot" to learn more.\
 '''
 
 def main():
-    botbot = BotBot(room_name, password, nickname, help_text, short_help_text)
+    botbot = BotBot(room_name, password, nickname, help_text, short_help_text, snapshot_dir)
     eu.executable.start(botbot)
 
 def get_args():
@@ -94,5 +94,5 @@ if __name__ == '__main__':
     nickname = args['nickname'] or config.get('nickname', nickname)
     help_text = config.get('helpText', help_text.replace('@BotBot', euphutils.mention(nickname)))
     short_help_text = config.get('shortHelpText', short_help_text.replace('@BotBot', euphutils.mention(nickname)))
-    snapshot.snapshot_dir = args['snapshot_dir'] or config.get('snapshotDirectory', snapshot.snapshot_dir)
+    snapshot_dir = args['snapshot_dir'] or config.get('snapshotDirectory', snapshot_dir)
     main()

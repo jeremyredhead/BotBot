@@ -1,4 +1,4 @@
-from . import snapshot
+from .snapshot import Snapshot
 from . import euphutils
 from . import agentid_room
 from . import longmessage_room
@@ -15,17 +15,18 @@ spam_threshold_messages = 10
 spam_threshold_time = 5
 
 class BotBotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, eu.nick_room.NickRoom, agentid_room.AgentIdRoom, longmessage_room.LongMessageRoom):
-    def __init__(self, room_name, password, nickname, creator, code_struct, bots, paused=False, pause_text='', uuid=None, variables=None, initialized=False):
+    def __init__(self, room_name, password, nickname, creator, code_struct, bots, paused=False, pause_text='', uuid=None, variables=None, initialized=False, snapshot=None):
         super().__init__(room_name, password)
 
         self.bots = bots
+        self.snapshot = snapshot or Snapshot()
 
         # Bot data
         self.code_struct = code_struct
 
         # Bot info
         self.uuid = uuid or str(uuid_module.uuid4())
-        self.filename = os.path.join(snapshot.snapshot_dir, 'current', self.uuid + '.json')
+        self.filename = os.path.join(self.snapshot.snapshot_dir, 'current', self.uuid + '.json')
         self.agent_id = None
         self.room_name = room_name
         self.password = password
@@ -55,15 +56,15 @@ class BotBotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, eu.nick_room.NickR
             self.write_to_file()
 
     def write_to_file(self):
-        if snapshot.is_enabled():
+        if self.snapshot.is_enabled():
             try:
-                os.makedirs(os.path.join(snapshot.snapshot_dir, 'current'))
+                os.makedirs(os.path.join(self.snapshot.snapshot_dir, 'current'))
             except OSError as err:
-                if err.errno != errno.EEXIST or not os.path.isdir(snapshot.snapshot_dir):
+                if err.errno != errno.EEXIST or not os.path.isdir(self.snapshot.snapshot_dir):
                     traceback.print_exc()
             try:
                 with open(self.filename, 'w') as f:
-                    f.write(snapshot.pack_bot(self))
+                    f.write(self.snapshot.pack_bot(self))
                 return True
             except OSError:
                 traceback.print_exc()
@@ -291,7 +292,7 @@ class BotBotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, eu.nick_room.NickR
         if announce:
             self.send_chat('/me is now exiting.', msg_id)
         self.bots.remove(self)
-        if delete_file and snapshot.is_enabled():
+        if delete_file and self.snapshot.is_enabled():
             try:
                 os.unlink(self.filename)
             except OSError:

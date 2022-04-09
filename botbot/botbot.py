@@ -15,13 +15,13 @@ from . import euphutils
 from . import logger
 from . import agentid_room
 from . import longmessage_room
-from . import snapshot
+from .snapshot import Snapshot
 from .botcollection import BotCollection
 
 log = logger.Logger()
 
 class BotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, agentid_room.AgentIdRoom, longmessage_room.LongMessageRoom):
-    def __init__(self, room_name, password, nickname, help_text="", short_help_text=""):
+    def __init__(self, room_name, password, nickname, help_text="", short_help_text="", snapshot_dir=""):
         super().__init__(room_name, password)
 
         self.room_name = room_name.lower()
@@ -30,6 +30,8 @@ class BotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, agentid_room.AgentIdR
 
         self.help_text = help_text
         self.short_help_text = short_help_text
+
+        self.snapshot = Snapshot(snapshot_dir)
 
         self.start_time = time.time()
 
@@ -46,13 +48,13 @@ class BotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, agentid_room.AgentIdR
         self.loadthread.start()
 
     def load(self, filepath):
-        messages = snapshot.load(filepath, self.bots)
+        messages = self.snapshot.load(filepath, self.bots)
         for message in messages:
             self.send_chat(message)
         self.loadthread = None
 
     def load_current(self):
-        messages = snapshot.load_current(self.bots)
+        messages = self.snapshot.load_current(self.bots)
         for message in messages:
             self.send_chat(message)
         self.loadthread = None
@@ -172,14 +174,14 @@ class BotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, agentid_room.AgentIdR
             #!save
             match = euphutils.command('save', self.nickname).match(command)
             if match:
-                messages = snapshot.create(self.bots)
+                messages = self.snapshot.create(self.bots)
                 for message in messages:
                     self.send_chat(message, msg_id)
                 return
             #!load
             match = euphutils.command('load', self.nickname).match(command)
             if match:
-                if not snapshot.is_enabled():
+                if not self.snapshot.is_enabled():
                     self.send_chat('Snapshots are not enabled.', msg_id)
                     return
                 if self.loadthread is not None:
@@ -187,12 +189,12 @@ class BotBot(eu.ping_room.PingRoom, eu.chat_room.ChatRoom, agentid_room.AgentIdR
                     return
                 match = re.match(r'([^\s\\/]+\.tar\.gz\b|latest)', match.group(1), re.IGNORECASE)
                 if match:
-                    filepath = snapshot.get_filepath(match.group(0))
+                    filepath = self.snapshot.get_filepath(match.group(0))
                 else:
                     filepath = None
                 if filepath:
                     self.send_chat('A snapshot will be created so that the current state can be restored if necessary.', msg_id)
-                    messages = snapshot.create(self.bots)
+                    messages = self.snapshot.create(self.bots)
                     for message in messages:
                         self.send_chat(message, msg_id)
                     self.send_chat('Killing all bots...', msg_id)
